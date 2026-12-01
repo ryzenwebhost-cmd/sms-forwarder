@@ -3,18 +3,16 @@ package com.pmg.smsforwarder
 import android.content.Context
 import androidx.work.Worker
 import androidx.work.WorkerParameters
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
+/** Retry path only: used when the instant send from SmsReceiver failed because of network/server trouble. */
 class SendWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
         val p = Prefs(applicationContext)
         val from = inputData.getString("from") ?: return Result.failure()
         val msg = inputData.getString("message") ?: return Result.failure()
         val code = Http.post(p.url, p.secret, from, msg)
-        val time = SimpleDateFormat("dd MMM HH:mm:ss", Locale.US).format(Date())
-        p.last = "$time  ($from) -> HTTP $code"
+        p.last = "${Prefs.now()}  ($from) -> HTTP $code (retry)"
+        p.addLog("retry send ($from) -> HTTP $code")
         return when {
             code in 200..299 -> Result.success()
             code == -1 || code == 401 || code == 403 -> Result.failure() // config problem, don't loop

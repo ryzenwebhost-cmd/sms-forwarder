@@ -44,6 +44,10 @@ class MainActivity : Activity() {
         val save = Button(this).apply { text = "Save" }
         val test = Button(this).apply { text = "Test connection" }
         val battery = Button(this).apply { text = "Disable battery optimization" }
+        val refresh = Button(this).apply { text = "Refresh log" }
+        val clear = Button(this).apply { text = "Clear log" }
+        refresh.setOnClickListener { refreshStatus() }
+        clear.setOnClickListener { Prefs(this).clearLog(); refreshStatus() }
 
         save.setOnClickListener { saveAll(); Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show() }
         test.setOnClickListener {
@@ -70,7 +74,7 @@ class MainActivity : Activity() {
         listOf(
             label("Webhook URL"), url, label("Secret"), secret,
             label("Forward only SMS from (comma separated)"), senders,
-            enabled, save, test, battery, status
+            enabled, save, test, battery, refresh, clear, status
         ).forEach { root.addView(it) }
         setContentView(ScrollView(this).apply { addView(root) })
 
@@ -81,8 +85,14 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        refreshStatus()
+    }
+
+    private fun refreshStatus() {
         val granted = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
-        status.text = "SMS permission: ${if (granted) "granted" else "NOT granted"}\nLast: ${Prefs(this).last}"
+        val p = Prefs(this)
+        val log = p.log.ifEmpty { "(no SMS seen yet)" }
+        status.text = "SMS permission: ${if (granted) "granted" else "NOT granted"}\nLast: ${p.last}\n\nLog (newest first):\n$log"
     }
 
     private fun saveAll() {

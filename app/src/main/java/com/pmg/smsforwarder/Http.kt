@@ -6,13 +6,13 @@ import java.net.URL
 
 object Http {
     /** Returns HTTP status; -1 = bad URL (must be https), -2 = network error */
-    fun post(url: String, secret: String, from: String, message: String): Int {
+    fun post(url: String, secret: String, from: String, message: String, timeoutMs: Int = 15000): Int {
         if (!url.startsWith("https://")) return -1
         return try {
             val c = URL(url).openConnection() as HttpURLConnection
             c.requestMethod = "POST"
-            c.connectTimeout = 15000
-            c.readTimeout = 15000
+            c.connectTimeout = timeoutMs
+            c.readTimeout = timeoutMs
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             c.setRequestProperty("X-PMG-Secret", secret)

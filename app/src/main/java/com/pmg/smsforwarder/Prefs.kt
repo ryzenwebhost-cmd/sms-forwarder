@@ -1,6 +1,9 @@
 package com.pmg.smsforwarder
 
 import android.content.Context
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class Prefs(ctx: Context) {
     private val sp = ctx.getSharedPreferences("pmg", Context.MODE_PRIVATE)
@@ -18,5 +21,25 @@ class Prefs(ctx: Context) {
         set(v) = sp.edit().putBoolean("enabled", v).apply()
     var last: String
         get() = sp.getString("last", "No SMS forwarded yet") ?: ""
-        set(v) = sp.edit().putString("last", v).apply()
+        set(v) = sp.edit().putString("last", v).commit().let { }
+
+    /** Last 30 events (newest first): every SMS the app sees, and what it did with it. */
+    val log: String
+        get() = sp.getString("log", "") ?: ""
+
+    fun addLog(line: String) {
+        synchronized(Prefs::class.java) {
+            val old = (sp.getString("log", "") ?: "").split("\n").filter { it.isNotEmpty() }
+            val all = (listOf("${now()}  $line") + old).take(30)
+            sp.edit().putString("log", all.joinToString("\n")).commit()
+        }
+    }
+
+    fun clearLog() {
+        sp.edit().remove("log").commit()
+    }
+
+    companion object {
+        fun now(): String = SimpleDateFormat("dd MMM HH:mm:ss", Locale.US).format(Date())
+    }
 }
